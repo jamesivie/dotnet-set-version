@@ -10,6 +10,9 @@ jobs:
   build:
 
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # lets nuget.org verify this workflow (Trusted Publishing), so no API key is stored
 
     steps:
     - uses: actions/checkout@v7
@@ -34,6 +37,12 @@ jobs:
     - name: Package
       if: github.event_name == 'push'
       run: dotnet pack dotnet-set-version.csproj -c Release
+    - name: NuGet login (a temporary API key)
+      if: github.event_name == 'push'
+      id: login
+      uses: NuGet/login@v1
+      with:
+        user: jamesivie
     - name: Publish
       if: github.event_name == 'push'
-      run: dotnet nuget push ./nupkg/dotnet-set-version.${{ env.version_number }}.nupkg -k ${{ secrets.NUGET_API_KEY }} -s https://api.nuget.org/v3/index.json
+      run: dotnet nuget push ./nupkg/dotnet-set-version.${{ env.version_number }}.nupkg -k ${{ steps.login.outputs.NUGET_API_KEY }} -s https://api.nuget.org/v3/index.json
